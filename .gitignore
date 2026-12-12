@@ -1,6 +1,6 @@
 # Binaries
-aniflow
-aniflow.exe
+/aniflow
+/aniflow.exe
 *.exe
 *.exe~
 *.dll
