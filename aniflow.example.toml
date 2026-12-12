@@ -1,5 +1,9 @@
-data_dir    = "./data"
-state_dir   = "./state"
+# Paths default to the XDG Base Directory Specification when omitted:
+#   data_dir    = "$XDG_DATA_HOME/aniflow"   (~/.local/share/aniflow)
+#   state_dir   = "$XDG_STATE_HOME/aniflow"  (~/.local/state/aniflow)
+#   socket_path = "$XDG_RUNTIME_DIR/aniflow.sock"
+# data_dir    = ""
+# state_dir   = ""
 listen_port = 42069
 
 # Used only for RSS / .torrent / external APIs / webhooks; BitTorrent traffic stays direct.

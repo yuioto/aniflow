@@ -78,7 +78,7 @@ Usage:
 
 func parseConfigFlag(name string, args []string) (*config.Config, []string, error) {
 	fs := flag.NewFlagSet(name, flag.ContinueOnError)
-	cfgPath := fs.String("c", "aniflow.toml", "path to config file")
+	cfgPath := fs.String("c", config.DefaultConfigPath(), "path to config file")
 	if err := fs.Parse(args); err != nil {
 		return nil, nil, err
 	}
@@ -266,7 +266,7 @@ func cmdInspect(args []string) error {
 
 func cmdHistory(args []string) error {
 	fs := flag.NewFlagSet("history", flag.ContinueOnError)
-	cfgPath := fs.String("c", "aniflow.toml", "path to config file")
+	cfgPath := fs.String("c", config.DefaultConfigPath(), "path to config file")
 	limit := fs.Int("n", 30, "number of entries")
 	if err := fs.Parse(args); err != nil {
 		return err
