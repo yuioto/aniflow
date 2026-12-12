@@ -29,6 +29,11 @@ builtin_rules = true
 interval      = "5s"
 # blocklists  = ["./blocklist.txt"]
 
+# Optional: read-only WebDAV listener (no web UI; bind localhost behind HTTPS proxy)
+# [webdav]
+# enabled = true
+# listen  = "127.0.0.1:42070"
+
 [[feeds]]
 name     = "mikan"
 url      = "${MIKAN_RSS_URL}"

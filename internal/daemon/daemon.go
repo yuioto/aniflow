@@ -22,6 +22,7 @@ import (
 	"github.com/yuioto/aniflow/internal/policy"
 	"github.com/yuioto/aniflow/internal/rss"
 	"github.com/yuioto/aniflow/internal/store"
+	"github.com/yuioto/aniflow/internal/webdav"
 	"github.com/yuioto/aniflow/pkg/guard"
 )
 
@@ -233,6 +234,17 @@ func (d *Daemon) Run(ctx context.Context) error {
 		return err
 	}
 
+	var davSrv *http.Server
+	if d.cfg.WebDAV.Enabled {
+		davSrv = webdav.NewServer(d.cfg.WebDAV.Listen, d.cfg.WebDAV.RootDir, d.cfg.WebDAV.Prefix)
+		go func() {
+			if err := davSrv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+				slog.Error("webdav server failed", "listen", d.cfg.WebDAV.Listen, "error", err)
+			}
+		}()
+		slog.Info("read-only webdav listening", "listen", d.cfg.WebDAV.Listen, "root", d.cfg.WebDAV.RootDir)
+	}
+
 	var wg sync.WaitGroup
 
 	// Loop 1: 5s metrics sampler + pkg/guard peer inspection.
@@ -315,6 +327,9 @@ func (d *Daemon) Run(ctx context.Context) error {
 
 	shutCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	_ = apiSrv.Shutdown(shutCtx)
+	if davSrv != nil {
+		_ = davSrv.Shutdown(shutCtx)
+	}
 	cancel()
 
 	wg.Wait()

@@ -52,9 +52,17 @@ type Config struct {
 	GlobalMaxDownloadBytes  int64 `toml:"global_max_download_bytes"`
 	GlobalMaxUploadBytes    int64 `toml:"global_max_upload_bytes"`
 
-	Guard GuardConfig  `toml:"guard"`
-	Feeds []FeedConfig `toml:"feeds"`
-	Hooks []HookConfig `toml:"hooks"`
+	Guard  GuardConfig  `toml:"guard"`
+	WebDAV WebDAVConfig `toml:"webdav"`
+	Feeds  []FeedConfig `toml:"feeds"`
+	Hooks  []HookConfig `toml:"hooks"`
+}
+
+type WebDAVConfig struct {
+	Enabled bool   `toml:"enabled"`
+	Listen  string `toml:"listen"` // e.g. "127.0.0.1:42070" behind Caddy HTTPS
+	Prefix  string `toml:"prefix"` // optional URL path prefix
+	RootDir string `toml:"root_dir"` // defaults to data_dir
 }
 
 type GuardConfig struct {
@@ -179,6 +187,16 @@ func (c *Config) resolvePaths(baseDir string) {
 	for i := range c.Hooks {
 		if c.Hooks[i].Timeout.Duration <= 0 {
 			c.Hooks[i].Timeout.Duration = 15 * time.Second
+		}
+	}
+	if c.WebDAV.Enabled {
+		if strings.TrimSpace(c.WebDAV.Listen) == "" {
+			c.WebDAV.Listen = "127.0.0.1:42070"
+		}
+		if strings.TrimSpace(c.WebDAV.RootDir) == "" {
+			c.WebDAV.RootDir = c.DataDir
+		} else {
+			c.WebDAV.RootDir = resolve(c.WebDAV.RootDir)
 		}
 	}
 	if c.Guard.Interval.Duration <= 0 {
