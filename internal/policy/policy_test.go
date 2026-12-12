@@ -70,19 +70,35 @@ func TestExampleScriptsCompileAndEval(t *testing.T) {
 		t.Fatalf("unexpected Dir: %q", dlActions[0].Dir)
 	}
 
-	// 3. Test manage.expr deletion on ratio >= 2.0 when upload speed is low.
+	// 3. Test manage.expr stepped ratio + minimum retention floor.
 	manageActions, err := manageProg.Eval(policy.ManageEnv{
 		Torrents: []model.TorrentView{
 			{
-				InfoHash: "seed-done",
+				InfoHash: "too-fresh",
 				Seeding:  true,
-				Ratio:    2.5,
+				Ratio:    5.0, // high ratio but < 3d retention floor -> keep!
+				SeedAge:  2 * time.Hour,
+				Speed:    model.SpeedStats{Upload1m: 0},
+			},
+			{
+				InfoHash: "ratio3-done",
+				Seeding:  true,
+				Ratio:    3.1,
+				SeedAge:  4 * 24 * time.Hour,
 				Speed:    model.SpeedStats{Upload1m: 10 * 1024},
+			},
+			{
+				InfoHash: "aged-ratio2-done",
+				Seeding:  true,
+				Ratio:    2.2, // >= 7d drops threshold to 2.0 -> delete!
+				SeedAge:  8 * 24 * time.Hour,
+				Speed:    model.SpeedStats{Upload1m: 0},
 			},
 			{
 				InfoHash: "seed-busy",
 				Seeding:  true,
-				Ratio:    2.5,
+				Ratio:    4.0,
+				SeedAge:  10 * 24 * time.Hour,
 				Speed:    model.SpeedStats{Upload1m: 500 * 1024}, // someone actively downloading -> keep!
 			},
 		},
@@ -91,8 +107,10 @@ func TestExampleScriptsCompileAndEval(t *testing.T) {
 	if err != nil {
 		t.Fatalf("eval manage.expr: %v", err)
 	}
-	if len(manageActions) != 1 || manageActions[0].Kind != model.ActionDelete || manageActions[0].InfoHash != "seed-done" {
-		t.Fatalf("expected only seed-done to be deleted, got %+v", manageActions)
+	if len(manageActions) != 2 ||
+		manageActions[0].InfoHash != "ratio3-done" ||
+		manageActions[1].InfoHash != "aged-ratio2-done" {
+		t.Fatalf("expected ratio3-done and aged-ratio2-done to be deleted, got %+v", manageActions)
 	}
 
 	// 4. Test peer.expr via guard.Rule interface.

@@ -12,10 +12,18 @@
 //   limit(torrent, {up, down})
 //   notify(key, message, opts?)
 
-// 1. Auto-delete once seeding target is met and no peer is actively pulling
+// 1. Auto-delete once seeding target is met and no peer is actively pulling:
+//    - Keep for at least 3 days (never delete brand-new episodes too early)
+//    - Default target ratio is 3.0
+//    - Relax target ratio to 2.0 after 7 days of seeding
+//    - Fallback cleanup after 14 days of seeding
 let done = torrents
   | filter(.Seeding && .Speed.Upload1m < kb(50))
-  | filter(.Ratio >= 2.0 || .SeedAge >= days(14))
+  | filter(
+      (.SeedAge >= days(3) && .Ratio >= 3.0) ||
+      (.SeedAge >= days(7) && .Ratio >= 2.0) ||
+      .SeedAge >= days(14)
+    )
   | map(delete(#, "seed target reached"));
 
 // 2. Clean up stalled downloads with no active peers
