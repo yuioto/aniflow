@@ -103,10 +103,28 @@ func Load(path string) (*Config, error) {
 	return &cfg, nil
 }
 
+// DefaultConfigPath returns $XDG_CONFIG_HOME/aniflow/aniflow.toml
+// (falling back to ~/.config/aniflow/aniflow.toml).
+func DefaultConfigPath() string {
+	return filepath.Join(xdgDir("XDG_CONFIG_HOME", ".config"), "aniflow", "aniflow.toml")
+}
+
+func xdgDir(envKey, fallbackRel string) string {
+	if v := strings.TrimSpace(os.Getenv(envKey)); v != "" {
+		return v
+	}
+	if home, err := os.UserHomeDir(); err == nil && home != "" {
+		return filepath.Join(home, fallbackRel)
+	}
+	return "."
+}
+
 func defaultConfig() Config {
+	dataDir := filepath.Join(xdgDir("XDG_DATA_HOME", filepath.Join(".local", "share")), "aniflow")
+	stateDir := filepath.Join(xdgDir("XDG_STATE_HOME", filepath.Join(".local", "state")), "aniflow")
 	return Config{
-		DataDir:               "./data",
-		StateDir:              "./state",
+		DataDir:               dataDir,
+		StateDir:              stateDir,
 		ListenPort:            42069,
 		ManageInterval:        Duration{Duration: time.Minute},
 		MaxDeletesPerTick:     5,
@@ -123,15 +141,27 @@ func defaultConfig() Config {
 
 func (c *Config) resolvePaths(baseDir string) {
 	resolve := func(p string) string {
-		if p == "" || filepath.IsAbs(p) {
-			return p
+		if p == "" {
+			return ""
+		}
+		if strings.HasPrefix(p, "~/") {
+			if home, err := os.UserHomeDir(); err == nil && home != "" {
+				p = filepath.Join(home, p[2:])
+			}
+		}
+		if filepath.IsAbs(p) {
+			return filepath.Clean(p)
 		}
 		return filepath.Clean(filepath.Join(baseDir, p))
 	}
 	c.DataDir = resolve(c.DataDir)
 	c.StateDir = resolve(c.StateDir)
 	if c.SocketPath == "" {
-		c.SocketPath = filepath.Join(c.StateDir, "aniflow.sock")
+		if rt := strings.TrimSpace(os.Getenv("XDG_RUNTIME_DIR")); rt != "" {
+			c.SocketPath = filepath.Join(rt, "aniflow.sock")
+		} else {
+			c.SocketPath = filepath.Join(c.StateDir, "aniflow.sock")
+		}
 	} else {
 		c.SocketPath = resolve(c.SocketPath)
 	}
