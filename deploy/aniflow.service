@@ -1,0 +1,23 @@
+[Unit]
+Description=aniflow - Programmable Anime RSS & BitTorrent Automation Daemon
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=aniflow
+Group=aniflow
+WorkingDirectory=/opt/aniflow
+EnvironmentFile=-/etc/aniflow/env
+ExecStart=/usr/local/bin/aniflow run -c /etc/aniflow/aniflow.toml
+Restart=on-failure
+RestartSec=10s
+TimeoutStopSec=30s
+
+# Hardening & low-RAM safeguards
+NoNewPrivileges=true
+PrivateTmp=true
+LimitNOFILE=4096
+
+[Install]
+WantedBy=multi-user.target
