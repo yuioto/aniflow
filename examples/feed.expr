@@ -26,7 +26,7 @@ sys.EffectiveDiskFree < gb(20)
     | filter(.Parsed.Resolution == "1080p")
     | filter(!has_episode(torrents, history, .Parsed.Anime, .Parsed.Episode))
     | take(slots)
-    | map(download(., {
+    | map(download(#, {
         dir: .Parsed.Anime != "" ? ("anime/" + .Parsed.Anime) : "anime/misc",
         tags: [.FeedName, .Parsed.Fansub],
       }))

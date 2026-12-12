@@ -16,12 +16,12 @@
 let done = torrents
   | filter(.Seeding && .Speed.Upload1m < kb(50))
   | filter(.Ratio >= 2.0 || .SeedAge >= days(14))
-  | map(delete(., "seed target reached"));
+  | map(delete(#, "seed target reached"));
 
 // 2. Clean up stalled downloads with no active peers
 let dead = torrents
   | filter(.Downloading && .Age >= hours(48) && .Progress < 0.05 && .Peers.Active == 0)
-  | map(delete(., "stalled with no active peers"));
+  | map(delete(#, "stalled with no active peers"));
 
 // 3. Evict oldest completed torrents (LRU) when disk space runs low
 let evict = sys.DiskFree < gb(20)
@@ -29,7 +29,7 @@ let evict = sys.DiskFree < gb(20)
       | filter(.Seeding && .SeedAge >= hours(24) && .Speed.Upload5m < kb(100))
       | sortBy(.CompletedAt, "asc")
       | take(2)
-      | map(delete(., "low disk space eviction")))
+      | map(delete(#, "low disk space eviction")))
   : [];
 
-done + dead + evict
+concat(done, dead, evict)

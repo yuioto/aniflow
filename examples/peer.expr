@@ -9,4 +9,4 @@
 
 peers
 | filter(.ConnAge >= seconds(15) && .UploadedTotalToIP > mb(256) && .Progress < 0.01)
-| map(ban_ip(., hours(24), "expr: custom ghost leecher"))
+| map(ban_ip(#, hours(24), "expr: custom ghost leecher"))
