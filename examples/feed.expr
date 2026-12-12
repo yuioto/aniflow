@@ -1,0 +1,33 @@
+// feed.expr - Decide which new RSS items to download, or notify on low disk space.
+//
+// Available variables:
+//   items    []FeedItem    Unseen RSS items from this poll
+//   torrents []TorrentView Currently active torrents
+//   history  []HistoryItem Historical records (including tombstones) for deduplication
+//   sys      SystemView    Host disk, time, and queue stats
+//
+// Available actions:
+//   download(item, opts?)
+//   notify(key, message, opts?)
+//   webhook(name, payload, opts?)
+//   exec(name, payload, opts?)
+
+sys.EffectiveDiskFree < gb(20)
+? [notify("disk-low", "Disk space is low; pausing new anime downloads", {
+    level: "warn",
+    cooldown: hours(6),
+    data: { free_gb: sys.EffectiveDiskFree / gb(1), pending: len(items) },
+  })]
+: (
+    let active_dl = count(torrents, .Downloading);
+    let slots = max(0, 5 - active_dl);
+
+    items
+    | filter(.Parsed.Resolution == "1080p")
+    | filter(!has_episode(torrents, history, .Parsed.Anime, .Parsed.Episode))
+    | take(slots)
+    | map(download(., {
+        dir: .Parsed.Anime != "" ? ("anime/" + .Parsed.Anime) : "anime/misc",
+        tags: [.FeedName, .Parsed.Fansub],
+      }))
+  )

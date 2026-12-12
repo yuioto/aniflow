@@ -1,0 +1,35 @@
+// manage.expr - Manage seeding, rate limits, and retention from live torrent state.
+//
+// Available variables:
+//   torrents []TorrentView Live snapshots of all active torrents
+//   sys      SystemView    Host disk and time state
+//
+// Available actions:
+//   drop(torrent, reason?)       Stop seeding and remove from engine; keep files on disk
+//   delete(torrent, reason?)     Stop seeding and safely delete torrent-owned files
+//   pause(torrent, reason?)
+//   resume(torrent, reason?)
+//   limit(torrent, {up, down})
+//   notify(key, message, opts?)
+
+// 1. Auto-delete once seeding target is met and no peer is actively pulling
+let done = torrents
+  | filter(.Seeding && .Speed.Upload1m < kb(50))
+  | filter(.Ratio >= 2.0 || .SeedAge >= days(14))
+  | map(delete(., "seed target reached"));
+
+// 2. Clean up stalled downloads with no active peers
+let dead = torrents
+  | filter(.Downloading && .Age >= hours(48) && .Progress < 0.05 && .Peers.Active == 0)
+  | map(delete(., "stalled with no active peers"));
+
+// 3. Evict oldest completed torrents (LRU) when disk space runs low
+let evict = sys.DiskFree < gb(20)
+  ? (torrents
+      | filter(.Seeding && .SeedAge >= hours(24) && .Speed.Upload5m < kb(100))
+      | sortBy(.CompletedAt, "asc")
+      | take(2)
+      | map(delete(., "low disk space eviction")))
+  : [];
+
+done + dead + evict

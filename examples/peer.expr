@@ -1,0 +1,12 @@
+// peer.expr - Optional custom anti-leech rules stacked on top of pkg/guard built-ins.
+//
+// Available variables:
+//   peers []PeerView Live snapshots of all active peers (with cross-reconnect ledger stats)
+//
+// Available actions:
+//   ban_ip(peer, ttl, reason)
+//   ban_subnet(peer, ttl, reason)
+
+peers
+| filter(.ConnAge >= seconds(15) && .UploadedTotalToIP > mb(256) && .Progress < 0.01)
+| map(ban_ip(., hours(24), "expr: custom ghost leecher"))

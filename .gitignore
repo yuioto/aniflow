@@ -1,0 +1,26 @@
+# Binaries
+aniflow
+aniflow.exe
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+coverage.*
+*.coverprofile
+profile.cov
+
+# Local config & secrets
+aniflow.toml
+.env
+.env.*
+
+# Runtime state & data
+*.db
+*.db-wal
+*.db-shm
+state/
+data/
+dist/

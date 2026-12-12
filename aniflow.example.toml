@@ -1,0 +1,39 @@
+data_dir    = "./data"
+state_dir   = "./state"
+listen_port = 42069
+
+# Used only for RSS / .torrent / external APIs / webhooks; BitTorrent traffic stays direct.
+http_proxy = ""
+bt_proxy   = ""
+
+# Core policy scripts (type-checked on load)
+feed_script     = "./examples/feed.expr"
+manage_script   = "./examples/manage.expr"
+peer_script     = "./examples/peer.expr"
+manage_interval = "1m"
+
+# Safety guardrail: max automated torrent deletions allowed per tick
+max_deletes_per_tick = 5
+# Hard disk floor: block new downloads if effective free space drops below this value
+min_free_bytes = 5368709120 # 5GB
+
+# Anti-leech peer guard (pkg/guard)
+[guard]
+enabled       = true
+dry_run       = false
+builtin_rules = true
+interval      = "5s"
+# blocklists  = ["./blocklist.txt"]
+
+[[feeds]]
+name     = "mikan"
+url      = "${MIKAN_RSS_URL}"
+interval = "15m"
+
+# External notification / hook example
+# [[hooks]]
+# name    = "webhook"
+# type    = "webhook"
+# url     = "${WEBHOOK_URL}"
+# events  = ["notify", "torrent.completed", "system.error"]
+# timeout = "10s"
